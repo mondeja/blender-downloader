@@ -6,6 +6,7 @@ import argparse
 import json
 import math
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -269,8 +270,9 @@ def build_parser():
         dest='arch',
         default=None,  # depending on availability between versions
         type=str,
-        help="Architecture of the build. For most versions you don't need to"
-        " specify this argument.",
+        help='Architecture of the build. Defaults to arm64 on native ARM64'
+        ' Windows and macOS, where supported; otherwise uses the existing'
+        ' default for the release.',
     )
     parser.add_argument(
         '-l',
@@ -332,6 +334,15 @@ def parse_args(args):
             " either 'linux', 'macos' or 'windows'.\n",
         )
         sys.exit(1)
+
+    # Select native ARM64 on platforms with supported ARM64 releases.
+    if (
+        opts.arch is None and
+        opts.operative_system == get_running_os() and
+        opts.operative_system in {'windows', 'macos'} and
+        platform.machine().lower() in {'arm64', 'aarch64'}
+    ):
+        opts.arch = 'arm64'
 
     # parse '--list' option
     if opts.list in {None, 0}:
